@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sNII IPO Group Profit Calculator</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">
+  <!-- Main Container -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- Header -->
+    <header class="mb-6 sm:mb-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            sNII IPO Group Profit Calculator
+          </h1>
+          <p class="text-sm sm:text-base text-slate-500 mt-1">
+            Pool sNII IPO allotments across your group and split post-tax profits equally.
+          </p>
+        </div>
+        <span class="inline-flex items-center self-start sm:self-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+          sNII Category • Equal Split
+        </span>
+      </div>
+    </header>
+
+    <!-- 1. Global Settings Panel -->
+    <section aria-label="Global Settings" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 mb-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">
+          Global Group Settings
+        </h2>
+        <span class="text-xs text-slate-400">Applies to both calculators</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Group Size -->
+        <div>
+          <label for="groupSize" class="block text-sm font-medium text-slate-700 mb-1.5">
+            Group Size (Members)
+          </label>
+          <div class="relative">
+            <input
+              type="number"
+              id="groupSize"
+              value="30"
+              min="1"
+              max="1000"
+              step="1"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
+            />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none">
+              people
+            </span>
+          </div>
+        </div>
+
+        <!-- sNII Amount -->
+        <div>
+          <label for="sniiAmount" class="block text-sm font-medium text-slate-700 mb-1.5">
+            sNII Allotment Amount / Person
+          </label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 pointer-events-none">
+              ₹
+            </span>
+            <input
+              type="number"
+              id="sniiAmount"
+              value="200000"
+              min="1000"
+              step="1000"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-8 pr-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
+            />
+          </div>
+          <p id="sniiAmountFormatted" class="text-xs text-slate-400 mt-1">₹2,00,000 per allotment</p>
+        </div>
+
+        <!-- STCG Tax Rate -->
+        <div>
+          <label for="taxRate" class="block text-sm font-medium text-slate-700 mb-1.5">
+            STCG Tax Rate (%)
+          </label>
+          <div class="relative">
+            <input
+              type="number"
+              id="taxRate"
+              value="20"
+              min="0"
+              max="100"
+              step="0.5"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
+            />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 pointer-events-none">
+              %
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Applied only if net profit &gt; ₹0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Summary KPI Cards (Dynamically Updated for Active Tab) -->
+    <section aria-label="Profit Summary" class="mb-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Prominent Highlight Card: Profit per Person & ROI -->
+        <div id="kpiHighlightCard" class="lg:col-span-5 rounded-2xl bg-indigo-600 text-white p-5 sm:p-6 shadow-md flex flex-col justify-between transition-colors">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-indigo-100">
+                Profit per Person (Post-Tax)
+              </span>
+              <span id="activeModeBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-white/15 text-white">
+                IPO-by-IPO
+              </span>
+            </div>
+            <div id="kpiProfitPerPerson" class="text-3xl sm:text-4xl font-bold tracking-tight mt-2">
+              ₹0
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-sm">
+            <span class="text-indigo-100">ROI per Person (on sNII Capital)</span>
+            <span id="kpiRoiPerPerson" class="font-bold text-base bg-white/15 px-2.5 py-0.5 rounded-lg">
+              0.00%
+            </span>
+          </div>
+        </div>
+
+        <!-- Secondary KPI Cards -->
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- Total Pre-Tax Profit / Loss -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Total Pre-Tax P&amp;L
+            </span>
+            <div id="kpiPreTax" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2 break-words">
+              ₹0
+            </div>
+            <span id="kpiTotalAllotmentsNote" class="text-xs text-slate-400 mt-2">
+              0 total allotments
+            </span>
+          </div>
+
+          <!-- STCG Tax -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              STCG Tax (<span id="kpiTaxRateLabel">20</span>%)
+            </span>
+            <div id="kpiTax" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2 break-words">
+              ₹0
+            </div>
+            <span class="text-xs text-slate-400 mt-2">
+              Losses offset gains
+            </span>
+          </div>
+
+          <!-- Total Post-Tax Profit / Loss -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Total Post-Tax P&amp;L
+            </span>
+            <div id="kpiPostTax" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2 break-words">
+              ₹0
+            </div>
+            <span id="kpiSplitNote" class="text-xs text-slate-400 mt-2">
+              Split across 30 members
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Switchable Tabs Container -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- Tab Navigation -->
+      <div class="border-b border-slate-200 bg-slate-50/70 px-4 sm:px-6 pt-3">
+        <div class="flex space-x-2" role="tablist" aria-label="Calculator Modes">
+          <button
+            id="tabBtnList"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panelList"
+            type="button"
+            class="px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-indigo-600 text-indigo-700 bg-white transition focus:outline-none"
+          >
+            IPO-by-IPO Calculator
+          </button>
+          <button
+            id="tabBtnSim"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panelSim"
+            type="button"
+            class="px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100/70 transition focus:outline-none"
+          >
+            Quick Projection Simulator
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: IPO-by-IPO Calculator -->
+      <div id="panelList" role="tabpanel" aria-labelledby="tabBtnList" class="p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">IPO Allotment Ledger</h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Enter allotments won (0 to <span id="maxAllotHint">30</span>) and listing gain/loss % for each IPO.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btnAddIpo"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 shadow-sm transition"
+            >
+              <span>+ Add IPO</span>
+            </button>
+            <button
+              id="btnResetList"
+              type="button"
+              class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+            >
+              Reset
+            </button>
+            <button
+              id="btnClearList"
+              type="button"
+              class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 transition"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Responsive Table Wrapper -->
+        <div class="overflow-x-auto -mx-4 sm:mx-0">
+          <div class="inline-block min-w-full align-middle px-4 sm:px-0">
+            <table class="min-w-full divide-y divide-slate-200">
+              <thead>
+                <tr class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <th scope="col" class="py-3 pl-3 pr-2 rounded-tl-xl">IPO Name</th>
+                  <th scope="col" class="py-3 px-2 w-36">Allotments Won</th>
+                  <th scope="col" class="py-3 px-2 w-40">Listing Gain / Loss (%)</th>
+                  <th scope="col" class="py-3 px-2 text-right w-40">Gross P&amp;L</th>
+                  <th scope="col" class="py-3 pl-2 pr-3 text-right w-14 rounded-tr-xl">
+                    <span class="sr-only">Delete</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="ipoTableBody" class="divide-y divide-slate-100 bg-white">
+                <!-- Rows dynamically rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Empty State (shown when 0 rows) -->
+        <div id="emptyState" class="hidden text-center py-10 px-4">
+          <p class="text-sm text-slate-500 mb-3">No IPO entries yet. Add an IPO to calculate group profits.</p>
+          <button
+            id="btnAddIpoEmpty"
+            type="button"
+            class="inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition"
+          >
+            + Add First IPO
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: Quick Projection Simulator -->
+      <div id="panelSim" role="tabpanel" aria-labelledby="tabBtnSim" class="hidden p-4 sm:p-6">
+        <div class="mb-6">
+          <h2 class="text-base font-semibold text-slate-900">Quick Projection Simulator</h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Adjust the sliders or type values to project potential annual or campaign returns.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Sliders Column -->
+          <div class="lg:col-span-7 space-y-6">
+            <!-- Number of IPOs -->
+            <div class="bg-slate-50/70 rounded-xl p-4 border border-slate-200/80">
+              <div class="flex items-center justify-between mb-2">
+                <label for="simNumIposInput" class="text-sm font-semibold text-slate-700">
+                  Number of IPOs
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    id="simNumIposInput"
+                    value="10"
+                    min="1"
+                    max="100"
+                    step="1"
+                    class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-right text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                  />
+                  <span class="text-xs font-medium text-slate-500 w-8">IPOs</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                id="simNumIposSlider"
+                value="10"
+                min="1"
+                max="100"
+                step="1"
+                class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+              />
+              <div class="flex justify-between text-xs text-slate-400 mt-1">
+                <span>1</span>
+                <span>50</span>
+                <span>100</span>
+              </div>
+            </div>
+
+            <!-- Avg. Allotments per IPO -->
+            <div class="bg-slate-50/70 rounded-xl p-4 border border-slate-200/80">
+              <div class="flex items-center justify-between mb-2">
+                <label for="simAvgAllotInput" class="text-sm font-semibold text-slate-700">
+                  Avg. Allotments per IPO
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    id="simAvgAllotInput"
+                    value="10"
+                    min="0"
+                    max="30"
+                    step="0.5"
+                    class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-right text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                  />
+                  <span id="simMaxAllotSuffix" class="text-xs font-medium text-slate-500 w-12">/ 30</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                id="simAvgAllotSlider"
+                value="10"
+                min="0"
+                max="30"
+                step="0.5"
+                class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+              />
+              <div class="flex justify-between text-xs text-slate-400 mt-1">
+                <span>0</span>
+                <span id="simMidAllotLabel">15</span>
+                <span id="simMaxAllotLabel">30</span>
+              </div>
+            </div>
+
+            <!-- Avg. Listing Gain / Loss % -->
+            <div class="bg-slate-50/70 rounded-xl p-4 border border-slate-200/80">
+              <div class="flex items-center justify-between mb-2">
+                <label for="simAvgGainInput" class="text-sm font-semibold text-slate-700">
+                  Avg. Listing Gain / Loss (%)
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    id="simAvgGainInput"
+                    value="25"
+                    min="-30"
+                    max="150"
+                    step="1"
+                    class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-right text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                  />
+                  <span class="text-xs font-medium text-slate-500 w-8">%</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                id="simAvgGainSlider"
+                value="25"
+                min="-30"
+                max="150"
+                step="1"
+                class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+              />
+              <div class="flex justify-between text-xs text-slate-400 mt-1">
+                <span>-30%</span>
+                <span>0%</span>
+                <span>+60%</span>
+                <span>+150%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Projection Breakdown Card -->
+          <div class="lg:col-span-5">
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5 h-full flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-4">
+                  Projection Breakdown
+                </h3>
+                <dl class="space-y-3 text-sm">
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-200/70">
+                    <dt class="text-slate-600">Total Allotments</dt>
+                    <dd id="simOutTotalAllot" class="font-semibold text-slate-900">100</dd>
+                  </div>
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-200/70">
+                    <dt class="text-slate-600">Gross Profit / Loss</dt>
+                    <dd id="simOutGross" class="font-semibold text-emerald-600">₹50,00,000</dd>
+                  </div>
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-200/70">
+                    <dt class="text-slate-600">STCG Tax (<span id="simOutTaxRate">20</span>%)</dt>
+                    <dd id="simOutTax" class="font-semibold text-slate-700">₹10,00,000</dd>
+                  </div>
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-200/70">
+                    <dt class="text-slate-600">Net Post-Tax Profit</dt>
+                    <dd id="simOutNet" class="font-bold text-slate-900">₹40,00,000</dd>
+                  </div>
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-200/70">
+                    <dt class="text-slate-600">Profit per Person</dt>
+                    <dd id="simOutPerPerson" class="font-bold text-indigo-700">₹1,33,333.33</dd>
+                  </div>
+                  <div class="flex items-center justify-between py-1.5">
+                    <dt class="text-slate-600">ROI % on sNII Capital</dt>
+                    <dd id="simOutRoi" class="font-bold text-indigo-700">66.67%</dd>
+                  </div>
+                </dl>
+              </div>
+              <p class="text-xs text-slate-400 mt-5 pt-3 border-t border-slate-200/70">
+                Formula: Total Allotments × sNII Amount × Avg. Gain % = Gross P&amp;L.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. STATE & DEFAULTS
+      // ==========================================
+      const SAMPLE_IPOS = [
+        { id: 1, name: 'IPO 1', allotments: 10, gainPct: 30 },
+        { id: 2, name: 'IPO 2', allotments: 5, gainPct: 18 },
+        { id: 3, name: 'IPO 3', allotments: 8, gainPct: -5 },
+      ];
+
+      let nextRowId = 4;
+      let activeTab = 'list'; // 'list' | 'sim'
+
+      const state = {
+        groupSize: 30,
+        sniiAmount: 200000,
+        taxRate: 20,
+        ipos: SAMPLE_IPOS.map((item) => ({ ...item })),
+        sim: {
+          numIpos: 10,
+          avgAllot: 10,
+          avgGainPct: 25,
+        },
+      };
+
+      // ==========================================
+      // 2. DOM REFERENCES
+      // ==========================================
+      const els = {
+        // Global Settings
+        groupSize: document.getElementById('groupSize'),
+        sniiAmount: document.getElementById('sniiAmount'),
+        sniiAmountFormatted: document.getElementById('sniiAmountFormatted'),
+        taxRate: document.getElementById('taxRate'),
+
+        // KPI Cards
+        kpiHighlightCard: document.getElementById('kpiHighlightCard'),
+        activeModeBadge: document.getElementById('activeModeBadge'),
+        kpiProfitPerPerson: document.getElementById('kpiProfitPerPerson'),
+        kpiRoiPerPerson: document.getElementById('kpiRoiPerPerson'),
+        kpiPreTax: document.getElementById('kpiPreTax'),
+        kpiTotalAllotmentsNote: document.getElementById('kpiTotalAllotmentsNote'),
+        kpiTaxRateLabel: document.getElementById('kpiTaxRateLabel'),
+        kpiTax: document.getElementById('kpiTax'),
+        kpiPostTax: document.getElementById('kpiPostTax'),
+        kpiSplitNote: document.getElementById('kpiSplitNote'),
+
+        // Tabs
+        tabBtnList: document.getElementById('tabBtnList'),
+        tabBtnSim: document.getElementById('tabBtnSim'),
+        panelList: document.getElementById('panelList'),
+        panelSim: document.getElementById('panelSim'),
+
+        // Tab 1: IPO List
+        maxAllotHint: document.getElementById('maxAllotHint'),
+        ipoTableBody: document.getElementById('ipoTableBody'),
+        emptyState: document.getElementById('emptyState'),
+        btnAddIpo: document.getElementById('btnAddIpo'),
+        btnAddIpoEmpty: document.getElementById('btnAddIpoEmpty'),
+        btnResetList: document.getElementById('btnResetList'),
+        btnClearList: document.getElementById('btnClearList'),
+
+        // Tab 2: Simulator
+        simNumIposInput: document.getElementById('simNumIposInput'),
+        simNumIposSlider: document.getElementById('simNumIposSlider'),
+        simAvgAllotInput: document.getElementById('simAvgAllotInput'),
+        simAvgAllotSlider: document.getElementById('simAvgAllotSlider'),
+        simMaxAllotSuffix: document.getElementById('simMaxAllotSuffix'),
+        simMidAllotLabel: document.getElementById('simMidAllotLabel'),
+        simMaxAllotLabel: document.getElementById('simMaxAllotLabel'),
+        simAvgGainInput: document.getElementById('simAvgGainInput'),
+        simAvgGainSlider: document.getElementById('simAvgGainSlider'),
+
+        // Simulator Breakdown
+        simOutTotalAllot: document.getElementById('simOutTotalAllot'),
+        simOutGross: document.getElementById('simOutGross'),
+        simOutTaxRate: document.getElementById('simOutTaxRate'),
+        simOutTax: document.getElementById('simOutTax'),
+        simOutNet: document.getElementById('simOutNet'),
+        simOutPerPerson: document.getElementById('simOutPerPerson'),
+        simOutRoi: document.getElementById('simOutRoi'),
+      };
+
+      // ==========================================
+      // 3. FORMATTING HELPERS (INDIAN RUPEE)
+      // ==========================================
+      const inrFormatter = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      });
+
+      const inrWholeFormatter = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0,
+      });
+
+      function formatINR(value, forceSign = false) {
+        if (!Number.isFinite(value)) return '₹0';
+        const rounded = Math.abs(value) < 0.005 ? 0 : value;
+        const absFormatted = inrFormatter.format(Math.abs(rounded));
+        if (rounded < 0) return `-${absFormatted}`;
+        if (rounded > 0 && forceSign) return `+${absFormatted}`;
+        return absFormatted;
+      }
+
+      function formatPercent(value, forceSign = false) {
+        if (!Number.isFinite(value)) return '0.00%';
+        const rounded = Math.abs(value) < 0.005 ? 0 : value;
+        const sign = rounded > 0 && forceSign ? '+' : '';
+        return `${sign}${rounded.toFixed(2)}%`;
+      }
+
+      function getPnlColorClass(value) {
+        if (value > 0) return 'text-emerald-600';
+        if (value < 0) return 'text-rose-600';
+        return 'text-slate-900';
+      }
+
+      // ==========================================
+      // 4. CORE FINANCIAL CALCULATIONS
+      // ==========================================
+      function calculateMetrics(preTaxProfit, totalAllotments) {
+        const groupSize = Math.max(1, state.groupSize);
+        const sniiAmount = Math.max(0, state.sniiAmount);
+        const taxRate = Math.min(100, Math.max(0, state.taxRate));
+
+        // Losses offset profits; tax applies only if net pre-tax profit > 0
+        const tax = preTaxProfit > 0 ? (preTaxProfit * taxRate) / 100 : 0;
+        const postTaxProfit = preTaxProfit - tax;
+        const profitPerPerson = postTaxProfit / groupSize;
+        const roiPerPerson = sniiAmount > 0 ? (profitPerPerson / sniiAmount) * 100 : 0;
+
+        return {
+          totalAllotments,
+          preTaxProfit,
+          tax,
+          postTaxProfit,
+          profitPerPerson,
+          roiPerPerson,
+        };
+      }
+
+      function getListMetrics() {
+        let preTaxProfit = 0;
+        let totalAllotments = 0;
+
+        for (const ipo of state.ipos) {
+          const allot = Math.min(state.groupSize, Math.max(0, Number(ipo.allotments) || 0));
+          const gain = Number(ipo.gainPct) || 0;
+          const gross = allot * state.sniiAmount * (gain / 100);
+          preTaxProfit += gross;
+          totalAllotments += allot;
+        }
+
+        return calculateMetrics(preTaxProfit, totalAllotments);
+      }
+
+      function getSimMetrics() {
+        const numIpos = Math.max(0, Number(state.sim.numIpos) || 0);
+        const avgAllot = Math.min(state.groupSize, Math.max(0, Number(state.sim.avgAllot) || 0));
+        const avgGain = Number(state.sim.avgGainPct) || 0;
+
+        const totalAllotments = numIpos * avgAllot;
+        const preTaxProfit = totalAllotments * state.sniiAmount * (avgGain / 100);
+
+        return calculateMetrics(preTaxProfit, totalAllotments);
+      }
+
+      // ==========================================
+      // 5. RENDERING FUNCTIONS
+      // ==========================================
+      function updateSummaryKPIs() {
+        const metrics = activeTab === 'list' ? getListMetrics() : getSimMetrics();
+
+        // Highlight card color shift for negative net profit
+        if (metrics.profitPerPerson < 0) {
+          els.kpiHighlightCard.classList.remove('bg-indigo-600');
+          els.kpiHighlightCard.classList.add('bg-rose-600');
+        } else {
+          els.kpiHighlightCard.classList.remove('bg-rose-600');
+          els.kpiHighlightCard.classList.add('bg-indigo-600');
+        }
+
+        els.activeModeBadge.textContent = activeTab === 'list' ? 'IPO-by-IPO' : 'Simulator';
+        els.kpiProfitPerPerson.textContent = formatINR(metrics.profitPerPerson);
+        els.kpiRoiPerPerson.textContent = formatPercent(metrics.roiPerPerson, true);
+
+        els.kpiPreTax.textContent = formatINR(metrics.preTaxProfit, true);
+        els.kpiPreTax.className = `text-xl sm:text-2xl font-bold mt-2 break-words ${getPnlColorClass(metrics.preTaxProfit)}`;
+
+        const formattedAllot = Number.isInteger(metrics.totalAllotments)
+          ? metrics.totalAllotments
+          : metrics.totalAllotments.toFixed(1);
+        els.kpiTotalAllotmentsNote.textContent = `${formattedAllot} total allotment${metrics.totalAllotments === 1 ? '' : 's'}`;
+
+        els.kpiTaxRateLabel.textContent = state.taxRate;
+        els.kpiTax.textContent = formatINR(metrics.tax);
+
+        els.kpiPostTax.textContent = formatINR(metrics.postTaxProfit, true);
+        els.kpiPostTax.className = `text-xl sm:text-2xl font-bold mt-2 break-words ${getPnlColorClass(metrics.postTaxProfit)}`;
+
+        els.kpiSplitNote.textContent = `Split across ${state.groupSize} member${state.groupSize === 1 ? '' : 's'}`;
+      }
+
+      function updateSimulatorBreakdown() {
+        const m = getSimMetrics();
+        const formattedAllot = Number.isInteger(m.totalAllotments)
+          ? m.totalAllotments
+          : m.totalAllotments.toFixed(1);
+
+        els.simOutTotalAllot.textContent = formattedAllot;
+        els.simOutGross.textContent = formatINR(m.preTaxProfit, true);
+        els.simOutGross.className = `font-semibold ${getPnlColorClass(m.preTaxProfit)}`;
+
+        els.simOutTaxRate.textContent = state.taxRate;
+        els.simOutTax.textContent = formatINR(m.tax);
+
+        els.simOutNet.textContent = formatINR(m.postTaxProfit, true);
+        els.simOutNet.className = `font-bold ${getPnlColorClass(m.postTaxProfit)}`;
+
+        els.simOutPerPerson.textContent = formatINR(m.profitPerPerson, true);
+        els.simOutPerPerson.className = `font-bold ${m.profitPerPerson < 0 ? 'text-rose-600' : 'text-indigo-700'}`;
+
+        els.simOutRoi.textContent = formatPercent(m.roiPerPerson, true);
+        els.simOutRoi.className = `font-bold ${m.roiPerPerson < 0 ? 'text-rose-600' : 'text-indigo-700'}`;
+      }
+
+      function renderIpoTable() {
+        els.ipoTableBody.innerHTML = '';
+
+        if (state.ipos.length === 0) {
+          els.emptyState.classList.remove('hidden');
+          updateSummaryKPIs();
+          return;
+        }
+
+        els.emptyState.classList.add('hidden');
+
+        state.ipos.forEach((ipo) => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/70 transition-colors';
+          tr.dataset.id = ipo.id;
+
+          const grossPnl = (Number(ipo.allotments) || 0) * state.sniiAmount * ((Number(ipo.gainPct) || 0) / 100);
+
+          tr.innerHTML = `
+            <td class="py-2.5 pl-3 pr-2">
+              <input
+                type="text"
+                data-field="name"
+                value="${escapeHtml(ipo.name)}"
+                placeholder="e.g. ABC Tech IPO"
+                class="w-full min-w-[130px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+              />
+            </td>
+            <td class="py-2.5 px-2">
+              <input
+                type="number"
+                data-field="allotments"
+                value="${ipo.allotments}"
+                min="0"
+                max="${state.groupSize}"
+                step="1"
+                class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+              />
+            </td>
+            <td class="py-2.5 px-2">
+              <div class="relative">
+                <input
+                  type="number"
+                  data-field="gainPct"
+                  value="${ipo.gainPct}"
+                  step="0.5"
+                  class="w-full rounded-lg border border-slate-200 bg-white pl-2.5 pr-7 py-1.5 text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                />
+                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">%</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-right font-semibold text-sm whitespace-nowrap ${getPnlColorClass(grossPnl)}" data-cell="gross">
+              ${formatINR(grossPnl, true)}
+            </td>
+            <td class="py-2.5 pl-2 pr-3 text-right">
+              <button
+                type="button"
+                data-action="delete"
+                title="Delete IPO"
+                aria-label="Delete ${escapeHtml(ipo.name)}"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </td>
+          `;
+
+          els.ipoTableBody.appendChild(tr);
+        });
+
+        updateSummaryKPIs();
+      }
+
+      function updateAllRowGrossDisplays() {
+        const rows = els.ipoTableBody.querySelectorAll('tr');
+        rows.forEach((tr) => {
+          const id = Number(tr.dataset.id);
+          const ipo = state.ipos.find((item) => item.id === id);
+          if (!ipo) return;
+
+          // Update max attribute on allotments input
+          const allotInput = tr.querySelector('input[data-field="allotments"]');
+          if (allotInput) {
+            allotInput.max = state.groupSize;
+            if (ipo.allotments > state.groupSize) {
+              ipo.allotments = state.groupSize;
+              allotInput.value = state.groupSize;
+            }
+          }
+
+          const grossPnl = (Number(ipo.allotments) || 0) * state.sniiAmount * ((Number(ipo.gainPct) || 0) / 100);
+          const grossCell = tr.querySelector('[data-cell="gross"]');
+          if (grossCell) {
+            grossCell.textContent = formatINR(grossPnl, true);
+            grossCell.className = `py-2.5 px-2 text-right font-semibold text-sm whitespace-nowrap ${getPnlColorClass(grossPnl)}`;
+          }
+        });
+      }
+
+      function syncGroupSizeConstraints() {
+        els.maxAllotHint.textContent = state.groupSize;
+        els.simAvgAllotSlider.max = state.groupSize;
+        els.simAvgAllotInput.max = state.groupSize;
+        els.simMaxAllotSuffix.textContent = `/ ${state.groupSize}`;
+        els.simMidAllotLabel.textContent = Math.round(state.groupSize / 2);
+        els.simMaxAllotLabel.textContent = state.groupSize;
+
+        if (state.sim.avgAllot > state.groupSize) {
+          state.sim.avgAllot = state.groupSize;
+          els.simAvgAllotSlider.value = state.groupSize;
+          els.simAvgAllotInput.value = state.groupSize;
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ==========================================
+      // 6. EVENT LISTENERS
+      // ==========================================
+
+      // Global Settings
+      els.groupSize.addEventListener('input', () => {
+        const val = parseInt(els.groupSize.value, 10);
+        state.groupSize = Number.isFinite(val) && val >= 1 ? val : 1;
+        syncGroupSizeConstraints();
+        updateAllRowGrossDisplays();
+        updateSimulatorBreakdown();
+        updateSummaryKPIs();
+      });
+
+      els.groupSize.addEventListener('blur', () => {
+        els.groupSize.value = state.groupSize;
+      });
+
+      els.sniiAmount.addEventListener('input', () => {
+        const val = parseFloat(els.sniiAmount.value);
+        state.sniiAmount = Number.isFinite(val) && val >= 0 ? val : 0;
+        els.sniiAmountFormatted.textContent = `${inrWholeFormatter.format(state.sniiAmount)} per allotment`;
+        updateAllRowGrossDisplays();
+        updateSimulatorBreakdown();
+        updateSummaryKPIs();
+      });
+
+      els.taxRate.addEventListener('input', () => {
+        const val = parseFloat(els.taxRate.value);
+        state.taxRate = Number.isFinite(val) ? Math.min(100, Math.max(0, val)) : 0;
+        updateSimulatorBreakdown();
+        updateSummaryKPIs();
+      });
+
+      // Tab Switching
+      function switchTab(tab) {
+        activeTab = tab;
+        const isList = tab === 'list';
+
+        els.tabBtnList.setAttribute('aria-selected', String(isList));
+        els.tabBtnSim.setAttribute('aria-selected', String(!isList));
+
+        if (isList) {
+          els.tabBtnList.className = 'px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-indigo-600 text-indigo-700 bg-white transition focus:outline-none';
+          els.tabBtnSim.className = 'px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100/70 transition focus:outline-none';
+          els.panelList.classList.remove('hidden');
+          els.panelSim.classList.add('hidden');
+        } else {
+          els.tabBtnSim.className = 'px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-indigo-600 text-indigo-700 bg-white transition focus:outline-none';
+          els.tabBtnList.className = 'px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100/70 transition focus:outline-none';
+          els.panelSim.classList.remove('hidden');
+          els.panelList.classList.add('hidden');
+        }
+
+        updateSummaryKPIs();
+      }
+
+      els.tabBtnList.addEventListener('click', () => switchTab('list'));
+      els.tabBtnSim.addEventListener('click', () => switchTab('sim'));
+
+      // Tab 1: Table Interactions (Event Delegation)
+      els.ipoTableBody.addEventListener('input', (e) => {
+        const target = e.target;
+        const tr = target.closest('tr');
+        if (!tr) return;
+
+        const id = Number(tr.dataset.id);
+        const ipo = state.ipos.find((item) => item.id === id);
+        if (!ipo) return;
+
+        const field = target.dataset.field;
+        if (field === 'name') {
+          ipo.name = target.value;
+        } else if (field === 'allotments') {
+          let val = parseInt(target.value, 10);
+          if (!Number.isFinite(val) || val < 0) val = 0;
+          if (val > state.groupSize) {
+            val = state.groupSize;
+            target.value = val;
+          }
+          ipo.allotments = val;
+        } else if (field === 'gainPct') {
+          const val = parseFloat(target.value);
+          ipo.gainPct = Number.isFinite(val) ? val : 0;
+        }
+
+        // Update this row's Gross P&L cell directly without re-rendering inputs
+        const grossPnl = (Number(ipo.allotments) || 0) * state.sniiAmount * ((Number(ipo.gainPct) || 0) / 100);
+        const grossCell = tr.querySelector('[data-cell="gross"]');
+        if (grossCell) {
+          grossCell.textContent = formatINR(grossPnl, true);
+          grossCell.className = `py-2.5 px-2 text-right font-semibold text-sm whitespace-nowrap ${getPnlColorClass(grossPnl)}`;
+        }
+
+        updateSummaryKPIs();
+      });
+
+      els.ipoTableBody.addEventListener('click', (e) => {
+        const deleteBtn = e.target.closest('button[data-action="delete"]');
+        if (!deleteBtn) return;
+
+        const tr = deleteBtn.closest('tr');
+        if (!tr) return;
+
+        const id = Number(tr.dataset.id);
+        state.ipos = state.ipos.filter((item) => item.id !== id);
+        renderIpoTable();
+      });
+
+      function addNewIpoRow() {
+        const newIndex = state.ipos.length + 1;
+        state.ipos.push({
+          id: nextRowId++,
+          name: `IPO ${newIndex}`,
+          allotments: Math.min(5, state.groupSize),
+          gainPct: 20,
+        });
+        renderIpoTable();
+      }
+
+      els.btnAddIpo.addEventListener('click', addNewIpoRow);
+      els.btnAddIpoEmpty.addEventListener('click', addNewIpoRow);
+
+      els.btnResetList.addEventListener('click', () => {
+        state.ipos = SAMPLE_IPOS.map((item) => ({
+          ...item,
+          allotments: Math.min(item.allotments, state.groupSize),
+        }));
+        nextRowId = 4;
+        renderIpoTable();
+      });
+
+      els.btnClearList.addEventListener('click', () => {
+        state.ipos = [];
+        renderIpoTable();
+      });
+
+      // Tab 2: Simulator Sliders & Inputs
+      function bindSliderAndInput(slider, input, stateKey, minVal, maxFn) {
+        slider.addEventListener('input', () => {
+          const val = parseFloat(slider.value);
+          state.sim[stateKey] = val;
+          input.value = val;
+          updateSimulatorBreakdown();
+          updateSummaryKPIs();
+        });
+
+        input.addEventListener('input', () => {
+          let val = parseFloat(input.value);
+          if (!Number.isFinite(val)) val = 0;
+          const maxVal = typeof maxFn === 'function' ? maxFn() : maxFn;
+          if (val < minVal) val = minVal;
+          if (val > maxVal) val = maxVal;
+          state.sim[stateKey] = val;
+          slider.value = val;
+          updateSimulatorBreakdown();
+          updateSummaryKPIs();
+        });
+      }
+
+      bindSliderAndInput(els.simNumIposSlider, els.simNumIposInput, 'numIpos', 1, 100);
+      bindSliderAndInput(els.simAvgAllotSlider, els.simAvgAllotInput, 'avgAllot', 0, () => state.groupSize);
+      bindSliderAndInput(els.simAvgGainSlider, els.simAvgGainInput, 'avgGainPct', -30, 150);
+
+      // ==========================================
+      // 7. INITIALIZE
+      // ==========================================
+      syncGroupSizeConstraints();
+      renderIpoTable();
+      updateSimulatorBreakdown();
+      updateSummaryKPIs();
+    })();
+  </script>
+</body>
+</html>
